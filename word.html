@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>单词大师 - PDF完整收录版</title>
+    <style>
+        :root {
+            --primary: #00b894;
+            --secondary: #0984e3;
+            --wrong: #d63031;
+            --bg: #dfe6e9;
+            --card: #ffffff;
+            --text: #2d3436;
+            --gray: #b2bec3;
+            --light-gray: #f1f2f6;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; color: var(--text); }
+        .app-container { width: 100%; max-width: 500px; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* 头部 */
+        .header-stats { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 20px; border-bottom-left-radius: 25px; border-bottom-right-radius: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .streak-badge { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 12px; display: inline-flex; align-items: center; margin-bottom: 10px; }
+        .main-progress { display: flex; justify-content: space-between; align-items: flex-end; }
+        .today-goal .num { font-size: 36px; font-weight: 800; line-height: 1; }
+        .today-goal .label { font-size: 12px; opacity: 0.9; }
+        .total-stats { text-align: right; font-size: 12px; opacity: 0.9; }
+
+        /* 主区域 */
+        .study-area { flex: 1; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
+        .card { background: var(--card); border-radius: 20px; padding: 30px 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.05); min-height: 320px; display: flex; flex-direction: column; justify-content: center; position: relative;}
+        
+        /* 单词显示 */
+        .word-display { margin: 10px 0; }
+        .main-text { font-size: 28px; font-weight: 800; margin-bottom: 8px; color: var(--text); word-break: break-word; line-height: 1.2; }
+        .phonetic { font-family: 'Arial', sans-serif; color: #636e72; background: #f1f2f6; padding: 2px 10px; border-radius: 10px; font-size: 14px; display: inline-flex; align-items: center; cursor: pointer; margin-top: 5px;}
+        .cn-text { font-size: 22px; font-weight: bold; color: var(--text); margin: 20px 0; line-height: 1.4; }
+        
+        /* 输入与释义 */
+        .input-box { width: 80%; border: 2px solid #dfe6e9; border-radius: 12px; padding: 12px; font-size: 18px; text-align: center; outline: none; margin: 10px auto; display: block; }
+        .input-box:focus { border-color: var(--secondary); }
+        .input-box.error { border-color: var(--wrong); background: #ffeaa7; }
+        .input-box.success { border-color: var(--primary); background: #ddffdd; }
+        .definition-box { min-height: 60px; display: flex; align-items: center; justify-content: center; margin: 15px 0; font-size: 16px; color: var(--text); padding: 10px; border-radius: 10px; background: #f8f9fa; }
+        .blur-text { filter: blur(6px); user-select: none; opacity: 0.6; cursor: pointer; }
+
+        /* 按钮 */
+        .btn-grid { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; border: none; padding: 14px; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s;}
+        .btn:active { transform: scale(0.96); }
+        .btn-reveal { background: var(--secondary); width: 100%; }
+        .btn-know { background: var(--primary); }
+        .btn-forget { background: var(--wrong); }
+
+        /* 底部菜单 */
+        .bottom-bar { display: flex; justify-content: space-around; padding: 10px 0; background: white; border-top: 1px solid #f1f2f6; }
+        .menu-item { font-size: 20px; cursor: pointer; color: #b2bec3; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 10px; }
+        .menu-item span { font-size: 10px; }
+        .menu-item:active { color: var(--secondary); }
+
+        /* 模式切换 */
+        .mode-tabs { display: flex; background: #f1f2f6; border-radius: 15px; padding: 4px; margin-bottom: 20px; }
+        .mode-tab { flex: 1; text-align: center; padding: 8px; font-size: 13px; color: var(--gray); cursor: pointer; border-radius: 12px; font-weight: 600; }
+        .mode-tab.active { background: white; color: var(--secondary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        /* 弹窗 */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; width: 85%; max-width: 400px; border-radius: 20px; padding: 25px; max-height: 80vh; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        /* 列表样式 */
+        .book-tabs { display: flex; border-bottom: 1px solid #eee; margin-bottom: 15px; }
+        .book-tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; color: #999; font-weight: bold; }
+        .book-tab.active { color: var(--secondary); border-bottom: 2px solid var(--secondary); }
+        .word-list { flex: 1; overflow-y: auto; min-height: 200px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .list-item:last-child { border-bottom: none; }
+        .li-left { text-align: left; max-width: 65%; }
+        .li-word { font-weight: bold; font-size: 15px; color: var(--text); }
+        .li-cn { font-size: 12px; color: #999; margin-top: 2px;}
+        .li-right { text-align: right; }
+        .error-badge { background: #ffeaa7; color: #d63031; font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: bold; }
+
+        /* 日历 */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 15px; }
+        .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 12px; color: #b2bec3; background: #f5f6fa; }
+        .cal-day.active { background: var(--primary); color: white; font-weight: bold; }
+        .cal-day.today { border: 2px solid var(--secondary); }
+        
+        textarea.import-area { width: 90%; height: 120px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; resize: none;}
+        .finished-view { text-align: center; padding: 40px; }
+        .medal { font-size: 60px; display: block; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-stats">
+        <div class="streak-badge">🔥 已坚持 <span id="streak-days">0</span> 天</div>
+        <div class="main-progress">
+            <div class="today-goal">
+                <div class="num"><span id="today-done">0</span>/<span id="daily-limit-display">20</span></div>
+                <div class="label">今日目标</div>
+            </div>
+            <div class="total-stats">
+                <div>已掌握: <span id="total-mastered">0</span></div>
+                <div>总词库: <span id="total-words">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="study-area" id="study-view">
+        <div class="mode-tabs">
+            <div class="mode-tab active" onclick="setMode('en-cn')">👀 认读 (英 ➔ 中)</div>
+            <div class="mode-tab" onclick="setMode('cn-en')">✍️ 拼写 (中 ➔ 英)</div>
+        </div>
+        <div class="card" id="card-content"></div>
+    </div>
+
+    <div class="study-area" id="finished-view" style="display: none;">
+        <div class="card finished-view">
+            <span class="medal">🎉</span>
+            <h2>今日目标达成！</h2>
+            <p style="color: #636e72; margin-bottom: 30px;">任务已完成，注意休息哦。</p>
+            <button class="btn btn-reveal" onclick="showCalendar()">查看打卡记录</button>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <div class="menu-item" onclick="showBook()">📚<span>单词本</span></div>
+        <div class="menu-item" onclick="showImport()">📥<span>导入</span></div>
+        <div class="menu-item" onclick="showSettings()">⚙️<span>设置</span></div>
+        <div class="menu-item" onclick="showCalendar()">📅<span>日历</span></div>
+    </div>
+</div>
+
+<!-- 单词本弹窗 -->
+<div class="modal" id="book-modal">
+    <div class="modal-content" style="height: 70vh;">
+        <div class="book-tabs">
+            <div class="book-tab active" id="tab-mistakes" onclick="switchBookTab('mistakes')">❌ 错题本</div>
+            <div class="book-tab" id="tab-mastered" onclick="switchBookTab('mastered')">✅ 已掌握</div>
+        </div>
+        <div id="book-list" class="word-list"></div>
+        <button class="btn btn-reveal" style="margin-top:15px; flex-shrink:0;" onclick="closeBook()">关闭</button>
+    </div>
+</div>
+
+<!-- 导入弹窗 -->
+<div class="modal" id="import-modal">
+    <div class="modal-content">
+        <h3>导入更多单词</h3>
+        <p style="font-size:12px; color:#666;">如需添加新的，请在此粘贴(一行一个)。</p>
+        <textarea class="import-area" id="import-text" placeholder="apple /æpl/ 苹果"></textarea>
+        <button class="btn btn-know" style="margin-top:15px; width:100%" onclick="processImport()">确认导入</button>
+        <button class="btn btn-reveal" style="margin-top:10px; width:100%; background:#b2bec3" onclick="closeImport()">关闭</button>
+    </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal" id="settings-modal">
+    <div class="modal-content">
+        <h3>设置</h3>
+        <p>每日新词量：</p>
+        <select id="daily-limit-select" style="width:100%; padding:10px; margin-bottom:20px;" onchange="updateSettings()">
+            <option value="20">20 个 (推荐)</option>
+            <option value="30">30 个</option>
+            <option value="50">50 个</option>
+            <option value="100">100 个</option>
+        </select>
+        <button class="btn btn-forget" style="width:100%; font-size:14px;" onclick="hardReset()">⚠️ 清空所有数据重来</button>
+        <p style="font-size:12px; color:#d63031; margin-top:5px;">(加载新PDF词库必须点此按钮)</p>
+        <button class="btn btn-reveal" style="margin-top:15px; width:100%;" onclick="closeSettings()">关闭</button>
+    </div>
+</div>
+
+<!-- 日历弹窗 -->
+<div class="modal" id="calendar-modal" onclick="if(event.target===this) closeCalendar()">
+    <div class="modal-content">
+        <h3>打卡日历</h3>
+        <div id="calendar-container"></div>
+        <button class="btn btn-reveal" style="margin-top:15px; width:100%;" onclick="closeCalendar()">关闭</button>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // 1. 完整PDF词库 + 核心词汇
+    // ============================================================
+    const preloadedData = [
+        // --- Unit 4 Family time (PDF Page 1-2) ---
+        {e:"sing an English song",c:"唱一首英文歌"},{e:"play football with friends",c:"和朋友们踢足球"},
+        {e:"play chess with grandfather",c:"和祖父下象棋"},{e:"at the moment of speaking",c:"在说话的这个时刻"},
+        {e:"make a vlog of her family",c:"拍摄她一家人的视频博客"},{e:"tidy up the books",c:"整理书本"},
+        {e:"make a phone call to sb",c:"给某人打个电话"},{e:"daily activities of family members",c:"家庭成员的日常活动"},
+        {e:"her family celebration photos",c:"她的家庭庆祝照片"},{e:"What is special about the day?",c:"这一天有什么特别之处？"},
+        {e:"prepare a birthday party",c:"准备一个生日聚会"},{e:"decorate the living room with balloons and flowers",c:"用气球和鲜花来装饰客厅"},
+        {e:"set the table",c:"摆放餐具/布置餐桌"},{e:"make birthday cards",c:"制作生日贺卡"},
+        {e:"sing birthday songs to Grandma",c:"为祖母唱生日歌"},{e:"give sb. birthday gifts",c:"送给某人生日礼物"},
+        {e:"be surprised at sth.",c:"对……感到惊奇"},{e:"be super-excited about sth.",c:"因……而超级激动"},
+        {e:"jump for joy",c:"欢呼雀跃"},{e:"plane",c:"飞机"},{e:"cat",c:"猫"},{e:"father",c:"父亲"},{e:"watch",c:"手表"},
+        {e:"sofa",c:"沙发"},{e:"table",c:"桌子"},{e:"flat",c:"公寓"},{e:"classmate",c:"同学"},{e:"relative",c:"亲戚"},
+        {e:"relation",c:"关系"},{e:"husband",c:"丈夫"},{e:"enjoy",c:"享受"},{e:"tell",c:"告诉"},{e:"water",c:"浇水"},
+        {e:"want",c:"想要"},{e:"decorate",c:"装饰"},{e:"sit",c:"坐"},{e:"cousin",c:"堂(表)兄弟姐妹"},{e:"themselves",c:"他/她们自己"},
+
+        // --- Unit 5 A family poster (PDF Page 3-4) ---
+        {e:"family celebrations around the world",c:"世界各地的家庭聚会"},{e:"celebrate our fourteenth birthday",c:"庆祝十四岁生日"},
+        {e:"stand for a long life",c:"代表长寿"},{e:"for good luck",c:"求得好运"},{e:"a German child",c:"一个德国孩子"},
+        {e:"an Indian festival",c:"一个印度节日"},{e:"a big day for sb.",c:"对某人很重要的一天"},{e:"get together",c:"聚集在一起"},
+        {e:"get a bag of sweets and presents",c:"得到一袋糖果和礼物"},{e:"a harvest festival",c:"丰收的节日"},
+        {e:"in early-/mid-/late- January",c:"在一月上旬/中旬/下旬"},{e:"thank the Sun for a rich harvest",c:"感谢太阳带来的丰收"},
+        {e:"put on new clothes",c:"穿上新衣服"},{e:"have fun together on special days",c:"在特殊的日子里一起玩得开心"},
+        {e:"make a family poster",c:"制作家庭海报"},{e:"think... is important for a family",c:"认为...对一个家庭很重要"},
+        {e:"grandparents",c:"祖父母"},{e:"abroad",c:"在国外"},{e:"traditional",c:"传统的"},{e:"celebrating",c:"庆祝"},
+        {e:"sweets",c:"糖果"},{e:"harvest",c:"丰收"},{e:"balloon",c:"气球"},{e:"importance",c:"重要性"},
+        {e:"patience",c:"耐心"},{e:"confidence",c:"信心"},{e:"convenience",c:"便利"},{e:"absence",c:"缺席"},
+        {e:"silence",c:"沉默"},{e:"accident",c:"事故"},{e:"discussion",c:"讨论"},
+
+        // --- Unit 3 Food (PDF Page 10-13) ---
+        {e:"play an important role in our life",c:"在我们的生活中起到重要的作用"},{e:"ask sb for help",c:"向某人求助"},
+        {e:"show sb sth",c:"给某人出示某物"},{e:"skip breakfast",c:"不吃早饭"},{e:"cook something healthy",c:"烹饪一些健康的东西"},
+        {e:"the Food Guide Pagoda",c:"食物金字塔"},{e:"each food item",c:"每一项食品"},{e:"bean products",c:"豆制品"},
+        {e:"have beef for lunch",c:"午饭吃牛肉"},{e:"do good to us",c:"对我们有好处"},{e:"eat the rainbow",c:"吃各种各样的食物"},
+        {e:"eat a healthy and balanced diet",c:"健康均衡饮食"},{e:"plenty of",c:"足多的"},{e:"need lots of grains",c:"需要许多谷物"},
+        {e:"foods high in salt and fat",c:"高盐高脂肪的食物"},{e:"be good for our health",c:"对我们的健康有好处"},
+        {e:"What's your favourite food?",c:"你最喜欢的食物是什么？"},{e:"yogurt",c:"酸奶"},{e:"cheese",c:"奶酪"},
+        {e:"cabbage",c:"卷心菜"},{e:"onion",c:"洋葱"},{e:"carrot",c:"胡萝卜"},{e:"watermelon",c:"西瓜"},{e:"cucumber",c:"黄瓜"},
+        {e:"corn",c:"玉米"},{e:"noodle",c:"面条"},{e:"dough",c:"生面团"},{e:"machine",c:"机器"},{e:"pasta",c:"意大利面"},
+        {e:"healthy food choices",c:"健康的食物选择"},{e:"make a shopping list",c:"列一个购物清单"},{e:"What are we shopping for?",c:"我们要买什么？"},
+        {e:"a bag of egg noodles",c:"一袋鸡蛋面"},{e:"a green pepper",c:"一个青椒"},{e:"a few onions",c:"一些洋葱"},
+        {e:"different food sections",c:"不同的食物区域"},{e:"Dairy Products",c:"奶制品"},{e:"Frozen Foods",c:"冷冻食品"},
+        {e:"at the Snacks section",c:"在小吃区"},{e:"used to be",c:"曾经是"},{e:"controlled",c:"控制"},{e:"soft drinks",c:"软饮料"},
+
+        // --- Unit Vocabulary (Page 14) ---
+        {e:"buy some ingredients for a dish",c:"为一道菜买点食材"},{e:"tasty and healthy",c:"美味又健康"},
+        {e:"buy some food on a shopping app",c:"在购物小程序上买点食物"},{e:"Thanks for coming.",c:"感谢你的到来。"},
+        {e:"list",p:"/lɪst/",c:"n.清单"},{e:"choice",p:"/tʃɔɪs/",c:"n.选择"},{e:"tasty",p:"/teɪsti/",c:"adj.美味的"},
+        {e:"ingredient",p:"/ɪn'griːdiənt/",c:"n.原料"},{e:"fridge",p:"/frɪdʒ/",c:"n.冰箱"},{e:"pleasure",p:"/pleʒə/",c:"n.荣幸/快乐"},
+
+        // --- Food for love / Healthy dish (Page 17, 21) ---
+        {e:"give sb a birthday surprise",c:"给某人一个生日惊喜"},{e:"share the story on the blog",c:"在博客上分享这个故事"},
+        {e:"as a birthday surprise",c:"作为生日礼物"},{e:"cook a tasty and healthy dish",c:"烧一个美味又健康的菜"},
+        {e:"add a little soy sauce to the beef",c:"加点酱油到牛肉里"},{e:"cut the vegetables into small pieces",c:"把蔬菜切成小块"},
+        {e:"fry the beef with the vegetables",c:"把牛肉和蔬菜炒一下"},{e:"boil the noodles as a side dish",c:"煮好面作为配菜"},
+        {e:"ask sb (not) to do sth",c:"让某人(不要)做某事"},{e:"I made it",c:"我做到了！/我成功了。"},
+        {e:"the recipe card for the dish",c:"这道菜的食谱卡"},{e:"It's time to cook",c:"该做菜了。"},{e:"cooking steps",c:"烹饪过程"},
+        {e:"be surprised to see",c:"很惊讶地看到..."},{e:"order food in a restaurant",c:"在饭店里点菜"},
+        {e:"have too much cabbage",c:"吃太多的大白菜"},{e:"quite a lot of chicken",c:"许多鸡肉"},
+        {e:"have sth for breakfast",c:"早饭吃……"},{e:"beat the eggs with chopsticks in a bowl",c:"在碗里用筷子打蛋"},
+        {e:"cut up the tomatoes",c:"把番茄切成小块"},{e:"shelf-life",c:"保质期"},
+
+        // --- Core Vocab A-Z ---
+        {e:"ability",p:"/ə'bɪləti/",c:"n.能力"},{e:"able",p:"/eɪbl/",c:"adj.能够"},{e:"about",p:"/ə'baʊt/",c:"prep.关于"},
+        {e:"above",p:"/ə'bʌv/",c:"prep.在...上方"},{e:"abroad",p:"/ə'brɔːd/",c:"adv.在国外"},{e:"absent",p:"/æbsənt/",c:"adj.缺席的"},
+        {e:"accept",p:"/ək'sept/",c:"v.接受"},{e:"accident",p:"/æksɪdənt/",c:"n.事故"},{e:"ache",p:"/eɪk/",c:"n.疼痛"},
+        {e:"achieve",p:"/ə'tʃiːv/",c:"v.实现"},{e:"across",p:"/ə'krɒs/",c:"prep.穿过"},{e:"act",p:"/ækt/",c:"v.行动;表演"},
+        {e:"active",p:"/æktɪv/",c:"adj.积极的"},{e:"add",p:"/æd/",c:"v.增加"},{e:"address",p:"/ə'dres/",c:"n.地址"},
+        {e:"adult",p:"/ædʌlt/",c:"n.成年人"},{e:"advantage",p:"/əd'vɑːntɪdʒ/",c:"n.优势"},{e:"advice",p:"/əd'vaɪs/",c:"n.建议"},
+        {e:"afford",p:"/ə'fɔːd/",c:"v.负担得起"},{e:"afraid",p:"/ə'freɪd/",c:"adj.害怕的"},{e:"Africa",p:"/æfrɪkə/",c:"n.非洲"},
+        {e:"after",p:"/ɑːftə/",c:"prep.在...之后"},{e:"again",p:"/ə'geɪn/",c:"adv.再一次"},{e:"against",p:"/ə'genst/",c:"prep.反对"},
+        {e:"age",p:"/eɪdʒ/",c:"n.年龄"},{e:"ago",p:"/ə'gəʊ/",c:"adv.以前"},{e:"agree",p:"/ə'griː/",c:"v.同意"},
+        {e:"air",p:"/eə/",c:"n.空气"},{e:"airport",p:"/eəpɔːt/",c:"n.机场"},{e:"alive",p:"/ə'laɪv/",c:"adj.活着的"},
+        {e:"all",p:"/ɔːl/",c:"adj.所有的"},{e:"allow",p:"/ə'laʊ/",c:"v.允许"},{e:"almost",p:"/ɔːlməʊst/",c:"adv.几乎"},
+        {e:"alone",p:"/ə'ləʊn/",c:"adj.独自的"},{e:"along",p:"/ə'lɒŋ/",c:"prep.沿着"},{e:"already",p:"/ɔːl'redi/",c:"adv.已经"},
+        {e:"also",p:"/ɔːlsəʊ/",c:"adv.也"},{e:"always",p:"/ɔːlweɪz/",c:"adv.总是"},{e:"America",p:"/ə'merɪkə/",c:"n.美国"},
+        {e:"among",p:"/ə'mʌŋ/",c:"prep.在...之中"},{e:"ancient",p:"/eɪnʃənt/",c:"adj.古老的"},{e:"angry",p:"/æŋgri/",c:"adj.生气的"},
+        {e:"animal",p:"/ænɪml/",c:"n.动物"},{e:"another",p:"/ə'nʌðə/",c:"adj.另一个"},{e:"answer",p:"/ɑːnsə/",c:"v.回答"},
+        {e:"any",p:"/eni/",c:"adj.任何的"},{e:"appear",p:"/ə'pɪə/",c:"v.出现"},{e:"apple",p:"/æpl/",c:"n.苹果"},
+        {e:"area",p:"/eəriə/",c:"n.区域"},{e:"arm",p:"/ɑːm/",c:"n.手臂"},{e:"army",p:"/ɑːmi/",c:"n.军队"},
+        {e:"around",p:"/ə'raʊnd/",c:"prep.在...周围"},{e:"arrive",p:"/ə'raɪv/",c:"v.到达"},{e:"art",p:"/ɑːt/",c:"n.艺术"},
+        {e:"article",p:"/ɑːtɪkl/",c:"n.文章"},{e:"as",p:"/æz/",c:"conj.当...时"},{e:"Asia",p:"/eɪʒə/",c:"n.亚洲"},
+        {e:"ask",p:"/ɑːsk/",c:"v.问"},{e:"asleep",p:"/ə'sliːp/",c:"adj.睡着的"},{e:"at",p:"/æt/",c:"prep.在"},
+        {e:"attack",p:"/ə'tæk/",c:"v.攻击"},{e:"attend",p:"/ə'tend/",c:"v.出席"},{e:"attention",p:"/ə'tenʃn/",c:"n.注意"},
+        {e:"August",p:"/ɔːgəst/",c:"n.八月"},{e:"aunt",p:"/ɑːnt/",c:"n.阿姨"},{e:"Australia",p:"/ɒ'streɪliə/",c:"n.澳大利亚"},
+        {e:"autumn",p:"/ɔːtəm/",c:"n.秋天"},{e:"available",p:"/ə'veɪləbl/",c:"adj.可用的"},{e:"avoid",p:"/ə'vɔɪd/",c:"v.避免"},
+        {e:"awake",p:"/ə'weɪk/",c:"adj.醒着的"},{e:"away",p:"/ə'weɪ/",c:"adv.离开"},{e:"baby",p:"/beɪbi/",c:"n.婴儿"},
+        {e:"back",p:"/bæk/",c:"adv.回原处"},{e:"background",p:"/bækgraʊnd/",c:"n.背景"},{e:"bad",p:"/bæd/",c:"adj.坏的"},
+        {e:"bag",p:"/bæg/",c:"n.包"},{e:"ball",p:"/bɔːl/",c:"n.球"},{e:"balloon",p:"/bə'luːn/",c:"n.气球"},
+        {e:"banana",p:"/bə'nɑːnə/",c:"n.香蕉"},{e:"bank",p:"/bæŋk/",c:"n.银行"},{e:"basic",p:"/beɪsɪk/",c:"adj.基本的"},
+        {e:"basket",p:"/bɑːskɪt/",c:"n.篮子"},{e:"basketball",p:"/bɑːskɪtbɔːl/",c:"n.篮球"},{e:"bathroom",p:"/bɑːθruːm/",c:"n.浴室"},
+        {e:"be",p:"/biː/",c:"v.是"},{e:"beach",p:"/biːtʃ/",c:"n.海滩"},{e:"bear",p:"/beə/",c:"n.熊"},
+        {e:"beat",p:"/biːt/",c:"v.敲打"},{e:"beautiful",p:"/bjuːtɪfl/",c:"adj.美丽的"},{e:"because",p:"/bɪ'kɒz/",c:"conj.因为"},
+        {e:"become",p:"/bɪ'kʌm/",c:"v.变得"},{e:"bed",p:"/bed/",c:"n.床"},{e:"bedroom",p:"/bedruːm/",c:"n.卧室"},
+        {e:"bee",p:"/biː/",c:"n.蜜蜂"},{e:"beef",p:"/biːf/",c:"n.牛肉"},{e:"before",p:"/bɪ'fɔː/",c:"prep.在...之前"},
+        {e:"begin",p:"/bɪ'gɪn/",c:"v.开始"},{e:"behaviour",p:"/bɪ'heɪvjə/",c:"n.行为"},{e:"behind",p:"/bɪ'haɪnd/",c:"prep.在...后面"},
+        {e:"believe",p:"/bɪ'liːv/",c:"v.相信"},{e:"bell",p:"/bel/",c:"n.铃"},{e:"below",p:"/bɪ'ləʊ/",c:"prep.在...下面"},
+        {e:"beside",p:"/bɪ'saɪd/",c:"prep.在旁边"},{e:"best",p:"/best/",c:"adj.最好的"},{e:"better",p:"/betə/",c:"adj.更好的"},
+        {e:"between",p:"/bɪ'twiːn/",c:"prep.在...之间"},{e:"big",p:"/bɪg/",c:"adj.大的"},{e:"bike",p:"/baɪk/",c:"n.自行车"},
+        {e:"bill",p:"/bɪl/",c:"n.账单"},{e:"bird",p:"/bɜːd/",c:"n.鸟"},{e:"birth",p:"/bɜːθ/",c:"n.出生"},
+        {e:"birthday",p:"/bɜːθdeɪ/",c:"n.生日"},{e:"biscuit",p:"/bɪskɪt/",c:"n.饼干"},{e:"bit",p:"/bɪt/",c:"n.一点"},
+        {e:"bite",p:"/baɪt/",c:"v.咬"},{e:"black",p:"/blæk/",c:"adj.黑色的"},{e:"blackboard",p:"/blækbɔːd/",c:"n.黑板"},
+        {e:"blind",p:"/blaɪnd/",c:"adj.瞎的"},{e:"blood",p:"/blʌd/",c:"n.血"},{e:"blow",p:"/bləʊ/",c:"v.吹"},
+        {e:"blue",p:"/bluː/",c:"adj.蓝色的"},{e:"board",p:"/bɔːd/",c:"n.木板"},{e:"boat",p:"/bəʊt/",c:"n.小船"},
+        {e:"body",p:"/bɒdi/",c:"n.身体"},{e:"book",p:"/bʊk/",c:"n.书 v.预订"},{e:"boring",p:"/bɔːrɪŋ/",c:"adj.无聊的"},
+        {e:"born",p:"/bɔːn/",c:"v.出生"},{e:"borrow",p:"/bɒrəʊ/",c:"v.借入"},{e:"boss",p:"/bɒs/",c:"n.老板"},
+        {e:"both",p:"/bəʊθ/",c:"pron.两者都"},{e:"bottle",p:"/bɒtl/",c:"n.瓶子"},{e:"bottom",p:"/bɒtəm/",c:"n.底部"},
+        {e:"bowl",p:"/bəʊl/",c:"n.碗"},{e:"box",p:"/bɒks/",c:"n.盒子"},{e:"boy",p:"/bɔɪ/",c:"n.男孩"},
+        {e:"brain",p:"/breɪn/",c:"n.大脑"},{e:"brave",p:"/breɪv/",c:"adj.勇敢的"},{e:"bread",p:"/bred/",c:"n.面包"},
+        {e:"break",p:"/breɪk/",c:"v.打破"},{e:"breakfast",p:"/brekfəst/",c:"n.早餐"},{e:"breath",p:"/breθ/",c:"n.呼吸"},
+        {e:"breathe",p:"/briːð/",c:"v.呼吸"},{e:"bridge",p:"/brɪdʒ/",c:"n.桥"},{e:"bright",p:"/braɪt/",c:"adj.明亮的"},
+        {e:"bring",p:"/brɪŋ/",c:"v.带来"},{e:"brother",p:"/brʌðə/",c:"n.兄弟"},{e:"brown",p:"/braʊn/",c:"adj.棕色的"},
+        {e:"brush",p:"/brʌʃ/",c:"n.刷子"},{e:"build",p:"/bɪld/",c:"v.建造"},{e:"building",p:"/bɪldɪŋ/",c:"n.建筑物"},
+        {e:"burn",p:"/bɜːn/",c:"v.燃烧"},{e:"bus",p:"/bʌs/",c:"n.公共汽车"},{e:"business",p:"/bɪznɪs/",c:"n.生意"},
+        {e:"busy",p:"/bɪzi/",c:"adj.忙的"},{e:"but",p:"/bʌt/",c:"conj.但是"},{e:"butter",p:"/bʌtə/",c:"n.黄油"},
+        {e:"butterfly",p:"/bʌtəflaɪ/",c:"n.蝴蝶"},{e:"buy",p:"/baɪ/",c:"v.买"},{e:"by",p:"/baɪ/",c:"prep.在旁边"},
+        {e:"bye",p:"/baɪ/",c:"int.再见"},{e:"cake",p:"/keɪk/",c:"n.蛋糕"},{e:"call",p:"/kɔːl/",c:"v.打电话"},
+        {e:"camera",p:"/kæmərə/",c:"n.照相机"},{e:"camp",p:"/kæmp/",c:"n.营地"},{e:"can",p:"/kæn/",c:"v.能"},
+        {e:"Canada",p:"/kænədə/",c:"n.加拿大"},{e:"cancel",p:"/kænsl/",c:"v.取消"},{e:"candle",p:"/kændl/",c:"n.蜡烛"},
+        {e:"cap",p:"/kæp/",c:"n.帽子"},{e:"capital",p:"/kæpɪtl/",c:"n.首都"},{e:"car",p:"/kɑː/",c:"n.汽车"},
+        {e:"card",p:"/kɑːd/",c:"n.卡片"},{e:"care",p:"/keə/",c:"v.介意 n.照顾"},{e:"careful",p:"/keəfl/",c:"adj.小心的"},
+        {e:"careless",p:"/keələs/",c:"adj.粗心的"},{e:"carry",p:"/kæri/",c:"v.搬运"},{e:"cat",p:"/kæt/",c:"n.猫"},
+        {e:"catch",p:"/kætʃ/",c:"v.抓住"},{e:"cause",p:"/kɔːz/",c:"n.原因 v.导致"},{e:"celebrate",p:"/selɪbreɪt/",c:"v.庆祝"},
+        {e:"cent",p:"/sent/",c:"n.分"},{e:"centre",p:"/sentə/",c:"n.中心"},{e:"century",p:"/sentʃəri/",c:"n.世纪"},
+        {e:"certain",p:"/sɜːtn/",c:"adj.确定的"},{e:"chair",p:"/tʃeə/",c:"n.椅子"},{e:"chance",p:"/tʃɑːns/",c:"n.机会"},
+        {e:"change",p:"/tʃeɪndʒ/",c:"v.改变"},{e:"cheap",p:"/tʃiːp/",c:"adj.便宜的"},{e:"cheat",p:"/tʃiːt/",c:"v.欺骗"},
+        {e:"check",p:"/tʃek/",c:"v.检查"},{e:"cheer",p:"/tʃɪə/",c:"v.欢呼"},{e:"cheese",p:"/tʃiːz/",c:"n.奶酪"},
+        {e:"chemistry",p:"/kemɪstri/",c:"n.化学"},{e:"chess",p:"/tʃes/",c:"n.国际象棋"},{e:"chicken",p:"/tʃɪkɪn/",c:"n.鸡肉"},
+        {e:"child",p:"/tʃaɪld/",c:"n.孩子"},{e:"China",p:"/tʃaɪnə/",c:"n.中国"},{e:"choice",p:"/tʃɔɪs/",c:"n.选择"},
+        {e:"choose",p:"/tʃuːz/",c:"v.选择"},{e:"church",p:"/tʃɜːtʃ/",c:"n.教堂"},{e:"cinema",p:"/sɪnəmə/",c:"n.电影院"},
+        {e:"circle",p:"/sɜːkl/",c:"n.圆圈"},{e:"city",p:"/sɪti/",c:"n.城市"},{e:"class",p:"/klɑːs/",c:"n.班级"},
+        {e:"classmate",p:"/klɑːsmeɪt/",c:"n.同班同学"},{e:"classroom",p:"/klɑːsruːm/",c:"n.教室"},{e:"clean",p:"/kliːn/",c:"v.打扫"},
+        {e:"clear",p:"/klɪə/",c:"adj.清晰的"},{e:"clever",p:"/klevə/",c:"adj.聪明的"},{e:"climb",p:"/klaɪm/",c:"v.爬"},
+        {e:"clock",p:"/klɒk/",c:"n.时钟"},{e:"close",p:"/kləʊs/",c:"v.关闭"},{e:"clothes",p:"/kləʊðz/",c:"n.衣服"},
+        {e:"cloud",p:"/klaʊd/",c:"n.云"},{e:"cloudy",p:"/klaʊdi/",c:"adj.多云的"},{e:"club",p:"/klʌb/",c:"n.俱乐部"},
+        {e:"coach",p:"/kəʊtʃ/",c:"n.教练"},{e:"coat",p:"/kəʊt/",c:"n.外套"},{e:"coffee",p:"/kɒfi/",c:"n.咖啡"},
+        {e:"coin",p:"/kɔɪn/",c:"n.硬币"},{e:"cold",p:"/kəʊld/",c:"adj.冷的"},{e:"college",p:"/kɒlɪdʒ/",c:"n.大学"},
+        {e:"colour",p:"/kʌlə/",c:"n.颜色"},{e:"come",p:"/kʌm/",c:"v.来"},{e:"comfortable",p:"/kʌmftəbl/",c:"adj.舒服的"},
+        {e:"common",p:"/kɒmən/",c:"adj.共同的"},{e:"company",p:"/kʌmpəni/",c:"n.公司"},{e:"compare",p:"/kəm'peə/",c:"v.比较"},
+        {e:"competition",p:"/kɒmpə'tɪʃn/",c:"n.比赛"},{e:"complete",p:"/kəm'pliːt/",c:"v.完成"},{e:"computer",p:"/kəm'pjuːtə/",c:"n.电脑"},
+        {e:"concert",p:"/kɒnsət/",c:"n.音乐会"},{e:"condition",p:"/kən'dɪʃn/",c:"n.条件"},{e:"conference",p:"/kɒnfərəns/",c:"n.会议"},
+        {e:"connect",p:"/kə'nekt/",c:"v.连接"},{e:"consider",p:"/kən'sɪdə/",c:"v.考虑"},{e:"continue",p:"/kən'tɪnjuː/",c:"v.继续"},
+        {e:"control",p:"/kən'trəʊl/",c:"v.控制"},{e:"conversation",p:"/kɒnvə'seɪʃn/",c:"n.对话"},{e:"cook",p:"/kʊk/",c:"v.烹饪"},
+        {e:"cool",p:"/kuːl/",c:"adj.凉爽的"},{e:"copy",p:"/kɒpi/",c:"v.复制"},{e:"corner",p:"/kɔːnə/",c:"n.角落"},
+        {e:"correct",p:"/kə'rekt/",c:"adj.正确的"},{e:"cost",p:"/kɒst/",c:"v.花费"},{e:"cotton",p:"/kɒtn/",c:"n.棉花"},
+        {e:"cough",p:"/kɒf/",c:"v.咳嗽"},{e:"count",p:"/kaʊnt/",c:"v.数数"},{e:"country",p:"/kʌntri/",c:"n.国家"},
+        {e:"countryside",p:"/kʌntrisaɪd/",c:"n.农村"},{e:"couple",p:"/kʌpl/",c:"n.夫妇"},{e:"courage",p:"/kʌrɪdʒ/",c:"n.勇气"},
+        {e:"course",p:"/kɔːs/",c:"n.课程"},{e:"cousin",p:"/kʌzn/",c:"n.堂表亲"},{e:"cover",p:"/kʌvə/",c:"v.覆盖"},
+        {e:"cow",p:"/kaʊ/",c:"n.母牛"},{e:"crazy",p:"/kreɪzi/",c:"adj.疯狂的"},{e:"cream",p:"/kriːm/",c:"n.奶油"},
+        {e:"create",p:"/kri'eɪt/",c:"v.创造"},{e:"cross",p:"/krɒs/",c:"v.穿过"},{e:"crowd",p:"/kraʊd/",c:"n.人群"},
+        {e:"cry",p:"/kraɪ/",c:"v.哭"},{e:"cup",p:"/kʌp/",c:"n.杯子"},{e:"cut",p:"/kʌt/",c:"v.切"},
+        {e:"dad",p:"/dæd/",c:"n.爸爸"},{e:"daily",p:"/deɪli/",c:"adj.每日的"},{e:"dance",p:"/dɑːns/",c:"v.跳舞"},
+        {e:"danger",p:"/deɪndʒə/",c:"n.危险"},{e:"dangerous",p:"/deɪndʒərəs/",c:"adj.危险的"},{e:"dare",p:"/deə/",c:"v.敢"},
+        {e:"dark",p:"/dɑːk/",c:"adj.黑暗的"},{e:"date",p:"/deɪt/",c:"n.日期"},{e:"daughter",p:"/dɔːtə/",c:"n.女儿"},
+        {e:"day",p:"/deɪ/",c:"n.天"},{e:"dead",p:"/ded/",c:"adj.死的"},{e:"deal",p:"/diːl/",c:"v.处理"},
+        {e:"dear",p:"/dɪə/",c:"adj.亲爱的"},{e:"death",p:"/deθ/",c:"n.死亡"},{e:"decide",p:"/dɪ'saɪd/",c:"v.决定"},
+        {e:"decision",p:"/dɪ'sɪʒn/",c:"n.决定"},{e:"deep",p:"/diːp/",c:"adj.深的"},{e:"degree",p:"/dɪ'griː/",c:"n.度数"},
+        {e:"delicious",p:"/dɪ'lɪʃəs/",c:"adj.美味的"},{e:"dentist",p:"/dentɪst/",c:"n.牙医"},{e:"depend",p:"/dɪ'pend/",c:"v.依赖"},
+        {e:"describe",p:"/dɪ'skraɪb/",c:"v.描述"},{e:"desk",p:"/desk/",c:"n.书桌"},{e:"develop",p:"/dɪ'veləp/",c:"v.发展"},
+        {e:"dictionary",p:"/dɪkʃənri/",c:"n.字典"},{e:"die",p:"/daɪ/",c:"v.死"},{e:"difference",p:"/dɪfrəns/",c:"n.不同"},
+        {e:"different",p:"/dɪfrənt/",c:"adj.不同的"},{e:"difficult",p:"/dɪfɪkəlt/",c:"adj.困难的"},{e:"dig",p:"/dɪg/",c:"v.挖"},
+        {e:"dinner",p:"/dɪnə/",c:"n.晚餐"},{e:"direct",p:"/dɪ'rekt/",c:"adj.直接的"},{e:"direction",p:"/dɪ'rekʃn/",c:"n.方向"},
+        {e:"director",p:"/dɪ'rektə/",c:"n.导演"},{e:"dirty",p:"/dɜːti/",c:"adj.脏的"},{e:"discover",p:"/dɪ'skʌvə/",c:"v.发现"},
+        {e:"discuss",p:"/dɪ'skʌs/",c:"v.讨论"},{e:"disease",p:"/dɪ'ziːz/",c:"n.疾病"},{e:"dish",p:"/dɪʃ/",c:"n.盘子"},
+        {e:"dismiss",p:"/dɪs'mɪs/",c:"v.解散"},{e:"distance",p:"/dɪstəns/",c:"n.距离"},{e:"divide",p:"/dɪ'vaɪd/",c:"v.划分"},
+        {e:"do",p:"/duː/",c:"v.做"},{e:"doctor",p:"/dɒktə/",c:"n.医生"},{e:"dog",p:"/dɒg/",c:"n.狗"},
+        {e:"dollar",p:"/dɒlə/",c:"n.美元"},{e:"door",p:"/dɔː/",c:"n.门"},{e:"double",p:"/dʌbl/",c:"adj.双倍的"},
+        {e:"down",p:"/daʊn/",c:"adv.向下"},{e:"downstairs",p:"/daʊn'steəz/",c:"adv.在楼下"},{e:"draw",p:"/drɔː/",c:"v.画"},
+        {e:"dream",p:"/driːm/",c:"n.梦"},{e:"dress",p:"/dres/",c:"n.裙子"},{e:"drink",p:"/drɪŋk/",c:"v.喝"},
+        {e:"drive",p:"/draɪv/",c:"v.驾驶"},{e:"driver",p:"/draɪvə/",c:"n.司机"},{e:"drop",p:"/drɒp/",c:"v.掉落"},
+        {e:"dry",p:"/draɪ/",c:"adj.干的"},{e:"duck",p:"/dʌk/",c:"n.鸭子"},{e:"during",p:"/djʊərɪŋ/",c:"prep.在...期间"},
+        {e:"ear",p:"/ɪə/",c:"n.耳朵"},{e:"early",p:"/ɜːli/",c:"adj.早的"},{e:"earth",p:"/ɜːθ/",c:"n.地球"},
+        {e:"east",p:"/iːst/",c:"n.东方"},{e:"easy",p:"/iːzi/",c:"adj.容易的"},{e:"eat",p:"/iːt/",c:"v.吃"},
+        {e:"edge",p:"/edʒ/",c:"n.边缘"},{e:"education",p:"/edjʊ'keɪʃn/",c:"n.教育"},{e:"egg",p:"/eg/",c:"n.蛋"},
+        {e:"eight",p:"/eɪt/",c:"num.八"},{e:"either",p:"/aɪðə/",c:"adj.两者之一"},{e:"elder",p:"/eldə/",c:"adj.年长的"},
+        {e:"elephant",p:"/elɪfənt/",c:"n.大象"},{e:"eleven",p:"/ɪ'levn/",c:"num.十一"},{e:"else",p:"/els/",c:"adv.别的"},
+        {e:"email",p:"/iːmeɪl/",c:"n.电子邮件"},{e:"empty",p:"/empti/",c:"adj.空的"},{e:"encourage",p:"/ɪn'kʌrɪdʒ/",c:"v.鼓励"},
+        {e:"end",p:"/end/",c:"n.结束"},{e:"enemy",p:"/enəmi/",c:"n.敌人"},{e:"energy",p:"/enədʒi/",c:"n.能量"},
+        {e:"engine",p:"/endʒɪn/",c:"n.引擎"},{e:"engineer",p:"/endʒɪ'nɪə/",c:"n.工程师"},{e:"England",p:"/ɪŋglənd/",c:"n.英格兰"},
+        {e:"English",p:"/ɪŋglɪʃ/",c:"n.英语"},{e:"enjoy",p:"/ɪn'dʒɔɪ/",c:"v.享受"},{e:"enough",p:"/ɪ'nʌf/",c:"adj.足够的"},
+        {e:"enter",p:"/entə/",c:"v.进入"},{e:"entrance",p:"/entrəns/",c:"n.入口"},{e:"environment",p:"/ɪn'vaɪrənmənt/",c:"n.环境"},
+        {e:"eraser",p:"/ɪ'reɪzə/",c:"n.橡皮"},{e:"escape",p:"/ɪ'skeɪp/",c:"v.逃跑"},{e:"especially",p:"/ɪ'speʃəli/",c:"adv.尤其"},
+        {e:"Europe",p:"/jʊərəp/",c:"n.欧洲"},{e:"even",p:"/iːvn/",c:"adv.甚至"},{e:"evening",p:"/iːvnɪŋ/",c:"n.晚上"},
+        {e:"ever",p:"/evə/",c:"adv.曾经"},{e:"every",p:"/evri/",c:"adj.每一个"},{e:"everybody",p:"/evribɒdi/",c:"pron.每个人"},
+        {e:"everyone",p:"/evriwʌn/",c:"pron.每个人"},{e:"everything",p:"/evriθɪŋ/",c:"pron.每件事"},{e:"everywhere",p:"/evriweə/",c:"adv.到处"},
+        {e:"exact",p:"/ɪg'zækt/",c:"adj.精确的"},{e:"exam",p:"/ɪg'zæm/",c:"n.考试"},{e:"example",p:"/ɪg'zɑːmpl/",c:"n.例子"},
+        {e:"excellent",p:"/eksələnt/",c:"adj.极好的"},{e:"except",p:"/ɪk'sept/",c:"prep.除...之外"},{e:"excited",p:"/ɪk'saɪtɪd/",c:"adj.兴奋的"},
+        {e:"exciting",p:"/ɪk'saɪtɪŋ/",c:"adj.令人兴奋的"},{e:"excuse",p:"/ɪk'skjuːs/",c:"n.借口 v.原谅"},{e:"exercise",p:"/eksəsaɪz/",c:"n.练习"},
+        {e:"expect",p:"/ɪk'spekt/",c:"v.期待"},{e:"expensive",p:"/ɪk'spensɪv/",c:"adj.昂贵的"},{e:"experience",p:"/ɪk'spɪəriəns/",c:"n.经验"},
+        {e:"experiment",p:"/ɪk'sperɪmənt/",c:"n.实验"},{e:"explain",p:"/ɪk'spleɪn/",c:"v.解释"},{e:"express",p:"/ɪk'spres/",c:"v.表达"},
+        {e:"eye",p:"/aɪ/",c:"n.眼睛"},{e:"face",p:"/feɪs/",c:"n.脸"},{e:"fact",p:"/fækt/",c:"n.事实"},
+        {e:"factory",p:"/fæktri/",c:"n.工厂"},{e:"fail",p:"/feɪl/",c:"v.失败"},{e:"fair",p:"/feə/",c:"adj.公平的"},
+        {e:"fall",p:"/fɔːl/",c:"v.落下"},{e:"family",p:"/fæməli/",c:"n.家庭"},{e:"famous",p:"/feɪməs/",c:"adj.著名的"},
+        {e:"fan",p:"/fæn/",c:"n.迷;风扇"},{e:"far",p:"/fɑː/",c:"adj.远的"},{e:"farm",p:"/fɑːm/",c:"n.农场"},
+        {e:"farmer",p:"/fɑːmə/",c:"n.农夫"},{e:"fast",p:"/fɑːst/",c:"adj.快的"},{e:"fat",p:"/fæt/",c:"adj.胖的"},
+        {e:"father",p:"/fɑːðə/",c:"n.父亲"},{e:"favourite",p:"/feɪvərɪt/",c:"adj.最喜欢的"},{e:"fear",p:"/fɪə/",c:"n.恐惧"},
+        {e:"February",p:"/februəri/",c:"n.二月"},{e:"feed",p:"/fiːd/",c:"v.喂养"},{e:"feel",p:"/fiːl/",c:"v.感觉"},
+        {e:"feeling",p:"/fiːlɪŋ/",c:"n.感觉"},{e:"festival",p:"/festɪvl/",c:"n.节日"},{e:"fetch",p:"/fetʃ/",c:"v.拿来"},
+        {e:"fever",p:"/fiːvə/",c:"n.发烧"},{e:"few",p:"/fjuː/",c:"adj.很少的"},{e:"field",p:"/fiːld/",c:"n.田野"},
+        {e:"fight",p:"/faɪt/",c:"v.打架"},{e:"fill",p:"/fɪl/",c:"v.装满"},{e:"film",p:"/fɪlm/",c:"n.电影"},
+        {e:"final",p:"/faɪnl/",c:"adj.最后的"},{e:"find",p:"/faɪnd/",c:"v.找到"},{e:"fine",p:"/faɪn/",c:"adj.好的"},
+        {e:"finger",p:"/fɪŋgə/",c:"n.手指"},{e:"finish",p:"/fɪnɪʃ/",c:"v.完成"},{e:"fire",p:"/faɪə/",c:"n.火"},
+        {e:"first",p:"/fɜːst/",c:"num.第一"},{e:"fish",p:"/fɪʃ/",c:"n.鱼"},{e:"fisherman",p:"/fɪʃəmən/",c:"n.渔夫"},
+        {e:"fit",p:"/fɪt/",c:"v.适合"},{e:"five",p:"/faɪv/",c:"num.五"},{e:"fix",p:"/fɪks/",c:"v.修理"},
+        {e:"flag",p:"/flæg/",c:"n.旗帜"},{e:"flat",p:"/flæt/",c:"n.公寓"},{e:"flight",p:"/flaɪt/",c:"n.航班"},
+        {e:"floor",p:"/flɔː/",c:"n.地板"},{e:"flower",p:"/flaʊə/",c:"n.花"},{e:"fly",p:"/flaɪ/",c:"v.飞"},
+        {e:"follow",p:"/fɒləʊ/",c:"v.跟随"},{e:"food",p:"/fuːd/",c:"n.食物"},{e:"foot",p:"/fʊt/",c:"n.脚"},
+        {e:"football",p:"/fʊtbɔːl/",c:"n.足球"},{e:"for",p:"/fɔː/",c:"prep.为了"},{e:"foreign",p:"/fɒrən/",c:"adj.外国的"},
+        {e:"forest",p:"/fɒrɪst/",c:"n.森林"},{e:"forever",p:"/fə'revə/",c:"adv.永远"},{e:"forget",p:"/fə'get/",c:"v.忘记"},
+        {e:"fork",p:"/fɔːk/",c:"n.叉子"},{e:"form",p:"/fɔːm/",c:"n.表格 v.形成"},{e:"forty",p:"/fɔːti/",c:"num.四十"},
+        {e:"forward",p:"/fɔːwəd/",c:"adv.向前"},{e:"four",p:"/fɔː/",c:"num.四"},{e:"fox",p:"/fɒks/",c:"n.狐狸"},
+        {e:"free",p:"/friː/",c:"adj.免费的;空闲的"},{e:"freeze",p:"/friːz/",c:"v.结冰"},{e:"fresh",p:"/freʃ/",c:"adj.新鲜的"},
+        {e:"Friday",p:"/fraɪdeɪ/",c:"n.星期五"},{e:"fridge",p:"/frɪdʒ/",c:"n.冰箱"},{e:"friend",p:"/frend/",c:"n.朋友"},
+        {e:"friendly",p:"/frendli/",c:"adj.友好的"},{e:"friendship",p:"/frendʃɪp/",c:"n.友谊"},{e:"frog",p:"/frɒg/",c:"n.青蛙"},
+        {e:"from",p:"/frɒm/",c:"prep.来自"},{e:"front",p:"/frʌnt/",c:"n.前面"},{e:"fruit",p:"/fruːt/",c:"n.水果"},
+        {e:"full",p:"/fʊl/",c:"adj.满的"},{e:"fun",p:"/fʌn/",c:"n.乐趣"},{e:"funny",p:"/fʌni/",c:"adj.好笑的"},
+        {e:"furniture",p:"/fɜːnɪtʃə/",c:"n.家具"},{e:"future",p:"/fjuːtʃə/",c:"n.未来"},{e:"game",p:"/geɪm/",c:"n.游戏"},
+        {e:"garden",p:"/gɑːdn/",c:"n.花园"},{e:"gate",p:"/geɪt/",c:"n.大门"},{e:"general",p:"/dʒenrəl/",c:"adj.大体的"},
+        {e:"gentleman",p:"/dʒentlmən/",c:"n.绅士"},{e:"geography",p:"/dʒi'ɒgrəfi/",c:"n.地理"},{e:"get",p:"/get/",c:"v.得到"},
+        {e:"gift",p:"/gɪft/",c:"n.礼物"},{e:"giraffe",p:"/dʒə'rɑːf/",c:"n.长颈鹿"},{e:"girl",p:"/gɜːl/",c:"n.女孩"},
+        {e:"give",p:"/gɪv/",c:"v.给"},{e:"glad",p:"/glæd/",c:"adj.高兴的"},{e:"glass",p:"/glɑːs/",c:"n.玻璃;杯子"},
+        {e:"glasses",p:"/glɑːsɪz/",c:"n.眼镜"},{e:"glove",p:"/glʌv/",c:"n.手套"},{e:"go",p:"/gəʊ/",c:"v.去"},
+        {e:"goat",p:"/gəʊt/",c:"n.山羊"},{e:"god",p:"/gɒd/",c:"n.上帝"},{e:"gold",p:"/gəʊld/",c:"n.金子"},
+        {e:"golden",p:"/gəʊldən/",c:"adj.金色的"},{e:"good",p:"/gʊd/",c:"adj.好的"},{e:"goose",p:"/guːs/",c:"n.鹅"},
+        {e:"government",p:"/gʌvənmənt/",c:"n.政府"},{e:"grade",p:"/greɪd/",c:"n.年级;成绩"},{e:"grammar",p:"/græmə/",c:"n.语法"},
+        {e:"grandchild",p:"/græntʃaɪld/",c:"n.孙子/女"},{e:"grandfather",p:"/grænfɑːðə/",c:"n.祖父"},{e:"grandmother",p:"/grænmʌðə/",c:"n.祖母"},
+        {e:"grandparent",p:"/grænpeərənt/",c:"n.祖父母"},{e:"grape",p:"/greɪp/",c:"n.葡萄"},{e:"grass",p:"/grɑːs/",c:"n.草"},
+        {e:"great",p:"/greɪt/",c:"adj.伟大的"},{e:"green",p:"/griːn/",c:"adj.绿色的"},{e:"ground",p:"/graʊnd/",c:"n.地面"},
+        {e:"group",p:"/gruːp/",c:"n.组"},{e:"grow",p:"/grəʊ/",c:"v.生长"},{e:"guard",p:"/gɑːd/",c:"n.卫兵"},
+        {e:"guess",p:"/ges/",c:"v.猜"},{e:"guest",p:"/gest/",c:"n.客人"},{e:"guitar",p:"/gɪ'tɑː/",c:"n.吉他"},
+        {e:"gun",p:"/gʌn/",c:"n.枪"},{e:"gym",p:"/dʒɪm/",c:"n.体育馆"},{e:"habit",p:"/hæbɪt/",c:"n.习惯"},
+        {e:"hair",p:"/heə/",c:"n.头发"},{e:"half",p:"/hɑːf/",c:"n.一半"},{e:"hall",p:"/hɔːl/",c:"n.大厅"},
+        {e:"ham",p:"/hæm/",c:"n.火腿"},{e:"hand",p:"/hænd/",c:"n.手"},{e:"handbag",p:"/hændbæg/",c:"n.手提包"},
+        {e:"handsome",p:"/hænsəm/",c:"adj.英俊的"},{e:"hang",p:"/hæŋ/",c:"v.悬挂"},{e:"happen",p:"/hæpən/",c:"v.发生"},
+        {e:"happy",p:"/hæpi/",c:"adj.快乐的"},{e:"hard",p:"/hɑːd/",c:"adj.困难的;硬的"},{e:"hardly",p:"/hɑːdli/",c:"adv.几乎不"},
+        {e:"hat",p:"/hæt/",c:"n.帽子"},{e:"hate",p:"/heɪt/",c:"v.讨厌"},{e:"have",p:"/hæv/",c:"v.有"},
+        {e:"he",p:"/hiː/",c:"pron.他"},{e:"head",p:"/hed/",c:"n.头"},{e:"headache",p:"/hedeɪk/",c:"n.头痛"},
+        {e:"health",p:"/helθ/",c:"n.健康"},{e:"healthy",p:"/helθi/",c:"adj.健康的"},{e:"hear",p:"/hɪə/",c:"v.听见"},
+        {e:"heart",p:"/hɑːt/",c:"n.心"},{e:"heat",p:"/hiːt/",c:"n.热"},{e:"heaven",p:"/hevn/",c:"n.天堂"},
+        {e:"heavy",p:"/hevi/",c:"adj.重的"},{e:"height",p:"/haɪt/",c:"n.高度"},{e:"hello",p:"/hə'ləʊ/",c:"int.你好"},
+        {e:"help",p:"/help/",c:"v.帮助"},{e:"helpful",p:"/helpfl/",c:"adj.有帮助的"},{e:"hen",p:"/hen/",c:"n.母鸡"},
+        {e:"her",p:"/hɜː/",c:"pron.她的"},{e:"here",p:"/hɪə/",c:"adv.这里"},{e:"hero",p:"/hɪərəʊ/",c:"n.英雄"},
+        {e:"hers",p:"/hɜːz/",c:"pron.她的"},{e:"herself",p:"/hɜː'self/",c:"pron.她自己"},{e:"hide",p:"/haɪd/",c:"v.躲藏"},
+        {e:"high",p:"/haɪ/",c:"adj.高的"},{e:"hill",p:"/hɪl/",c:"n.小山"},{e:"him",p:"/hɪm/",c:"pron.他"},
+        {e:"himself",p:"/hɪm'self/",c:"pron.他自己"},{e:"his",p:"/hɪz/",c:"pron.他的"},{e:"history",p:"/hɪstri/",c:"n.历史"},
+        {e:"hit",p:"/hɪt/",c:"v.击打"},{e:"hobby",p:"/hɒbi/",c:"n.爱好"},{e:"hold",p:"/həʊld/",c:"v.握住;举办"},
+        {e:"hole",p:"/həʊl/",c:"n.洞"},{e:"holiday",p:"/hɒlədeɪ/",c:"n.假期"},{e:"home",p:"/həʊm/",c:"n.家"},
+        {e:"homework",p:"/həʊmwɜːk/",c:"n.家庭作业"},{e:"honest",p:"/ɒnɪst/",c:"adj.诚实的"},{e:"honey",p:"/hʌni/",c:"n.蜂蜜"},
+        {e:"hope",p:"/həʊp/",c:"v.希望"},{e:"horse",p:"/hɔːs/",c:"n.马"},{e:"hospital",p:"/hɒspɪtl/",c:"n.医院"},
+        {e:"hot",p:"/hɒt/",c:"adj.热的"},{e:"hotel",p:"/həʊ'tel/",c:"n.旅馆"},{e:"hour",p:"/aʊə/",c:"n.小时"},
+        {e:"house",p:"/haʊs/",c:"n.房子"},{e:"housework",p:"/haʊswɜːk/",c:"n.家务"},{e:"how",p:"/haʊ/",c:"adv.如何"},
+        {e:"however",p:"/haʊ'evə/",c:"adv.然而"},{e:"huge",p:"/hjuːdʒ/",c:"adj.巨大的"},{e:"human",p:"/hjuːmən/",c:"n.人类"},
+        {e:"humorous",p:"/hjuːmərəs/",c:"adj.幽默的"},{e:"hundred",p:"/hʌndrəd/",c:"num.百"},{e:"hungry",p:"/hʌŋgri/",c:"adj.饥饿的"},
+        {e:"hunt",p:"/hʌnt/",c:"v.打猎"},{e:"hurry",p:"/hʌri/",c:"v.匆忙"},{e:"hurt",p:"/hɜːt/",c:"v.伤害"},
+        {e:"husband",p:"/hʌzbənd/",c:"n.丈夫"},{e:"I",p:"/aɪ/",c:"pron.我"},{e:"ice",p:"/aɪs/",c:"n.冰"},
+        {e:"idea",p:"/aɪ'dɪə/",c:"n.主意"},{e:"if",p:"/ɪf/",c:"conj.如果"},{e:"ill",p:"/ɪl/",c:"adj.生病的"},
+        {e:"illness",p:"/ɪlnəs/",c:"n.疾病"},{e:"imagine",p:"/ɪ'mædʒɪn/",c:"v.想象"},{e:"immediately",p:"/ɪ'miːdiətli/",c:"adv.立即"},
+        {e:"important",p:"/ɪm'pɔːtnt/",c:"adj.重要的"},{e:"impossible",p:"/ɪm'pɒsəbl/",c:"adj.不可能的"},{e:"improve",p:"/ɪm'pruːv/",c:"v.提高"},
+        {e:"in",p:"/ɪn/",c:"prep.在...里"},{e:"inch",p:"/ɪntʃ/",c:"n.英寸"},{e:"include",p:"/ɪn'kluːd/",c:"v.包括"},
+        {e:"increase",p:"/ɪn'kriːs/",c:"v.增加"},{e:"India",p:"/ɪndiə/",c:"n.印度"},{e:"industry",p:"/ɪndəstri/",c:"n.工业"},
+        {e:"influence",p:"/ɪnfluəns/",c:"n.影响"},{e:"information",p:"/ɪnfə'meɪʃn/",c:"n.信息"},{e:"ink",p:"/ɪŋk/",c:"n.墨水"},
+        {e:"inside",p:"/ɪn'saɪd/",c:"prep.在...里面"},{e:"insist",p:"/ɪn'sɪst/",c:"v.坚持"},{e:"instead",p:"/ɪn'sted/",c:"adv.代替"},
+        {e:"instruction",p:"/ɪn'strʌkʃn/",c:"n.指示"},{e:"interest",p:"/ɪntrəst/",c:"n.兴趣"},{e:"interesting",p:"/ɪntrəstɪŋ/",c:"adj.有趣的"},
+        {e:"international",p:"/ɪntə'næʃnəl/",c:"adj.国际的"},{e:"internet",p:"/ɪntənet/",c:"n.互联网"},{e:"interview",p:"/ɪntəvjuː/",c:"n.采访"},
+        {e:"into",p:"/ɪntə/",c:"prep.进入"},{e:"introduce",p:"/ɪntrə'djuːs/",c:"v.介绍"},{e:"invent",p:"/ɪn'vent/",c:"v.发明"},
+        {e:"invention",p:"/ɪn'venʃn/",c:"n.发明"},{e:"invite",p:"/ɪn'vaɪt/",c:"v.邀请"},{e:"iron",p:"/aɪən/",c:"n.铁"},
+        {e:"island",p:"/aɪlənd/",c:"n.岛"},{e:"it",p:"/ɪt/",c:"pron.它"},{e:"Italian",p:"/ɪ'tæliən/",c:"n.意大利人"},
+        {e:"Italy",p:"/ɪtəli/",c:"n.意大利"},{e:"its",p:"/ɪts/",c:"pron.它的"},{e:"itself",p:"/ɪt'self/",c:"pron.它自己"},
+        {e:"jacket",p:"/dʒækɪt/",c:"n.夹克衫"},{e:"January",p:"/dʒænjuəri/",c:"n.一月"},{e:"Japan",p:"/dʒə'pæn/",c:"n.日本"},
+        {e:"job",p:"/dʒɒb/",c:"n.工作"},{e:"join",p:"/dʒɔɪn/",c:"v.加入"},{e:"joke",p:"/dʒəʊk/",c:"n.玩笑"},
+        {e:"journey",p:"/dʒɜːni/",c:"n.旅程"},{e:"joy",p:"/dʒɔɪ/",c:"n.欢乐"},{e:"juice",p:"/dʒuːs/",c:"n.果汁"},
+        {e:"July",p:"/dʒu'laɪ/",c:"n.七月"},{e:"jump",p:"/dʒʌmp/",c:"v.跳"},{e:"June",p:"/dʒuːn/",c:"n.六月"},
+        {e:"junior",p:"/dʒuːniə/",c:"adj.初级的"},{e:"just",p:"/dʒʌst/",c:"adv.刚刚"},{e:"keep",p:"/kiːp/",c:"v.保持"},
+        {e:"key",p:"/kiː/",c:"n.钥匙"},{e:"keyboard",p:"/kiːbɔːd/",c:"n.键盘"},{e:"kick",p:"/kɪk/",c:"v.踢"},
+        {e:"kid",p:"/kɪd/",c:"n.小孩"},{e:"kill",p:"/kɪl/",c:"v.杀"},{e:"kilo",p:"/kiːləʊ/",c:"n.千克"},
+        {e:"kilometre",p:"/kɪləmiːtə/",c:"n.千米"},{e:"kind",p:"/kaɪnd/",c:"n.种类 adj.和蔼的"},{e:"king",p:"/kɪŋ/",c:"n.国王"},
+        {e:"kiss",p:"/kɪs/",c:"v.吻"},{e:"kitchen",p:"/kɪtʃɪn/",c:"n.厨房"},{e:"kite",p:"/kaɪt/",c:"n.风筝"},
+        {e:"knee",p:"/niː/",c:"n.膝盖"},{e:"knife",p:"/naɪf/",c:"n.刀"},{e:"knock",p:"/nɒk/",c:"v.敲"},
+        {e:"know",p:"/nəʊ/",c:"v.知道"},{e:"knowledge",p:"/nɒlɪdʒ/",c:"n.知识"}
+    ];
+
+    // ============================================================
+    // 2. 程序逻辑
+    // ============================================================
+    
+    const STORAGE_KEY = 'WordMaster_V3_Final';
+    let state = {
+        fullVocab: [],
+        queue: [],
+        mastered: [],
+        errorCounts: {}, // { id: count }
+        history: {},
+        startDate: new Date().toLocaleDateString('en-CA'),
+        settings: { dailyLimit: 20 }
+    };
+
+    let todayStr = new Date().toLocaleDateString('en-CA');
+    let currentWord = null;
+    let currentMode = 'en-cn';
+    let isRevealed = false;
+
+    function init() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const loaded = JSON.parse(saved);
+            state = { ...state, ...loaded };
+            // 兼容性检查
+            if (!state.fullVocab || state.fullVocab.length < 100) {
+                resetData(true); 
+                return;
+            }
+            if (!state.errorCounts) state.errorCounts = {};
+        } else {
+            resetData(true);
+        }
+
+        if (!state.history[todayStr]) {
+            state.history[todayStr] = { count: 0 };
+        }
+
+        document.getElementById('daily-limit-select').value = state.settings.dailyLimit;
+        renderHeader();
+        loadNext();
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderHeader();
+    }
+
+    function resetData(forceReload = false) {
+        if (forceReload) {
+            state.fullVocab = [...preloadedData];
+        }
+        state.queue = state.fullVocab.map((_, i) => i); // 所有索引
+        state.mastered = [];
+        state.errorCounts = {};
+        state.history = {};
+        state.startDate = todayStr;
+        state.settings = { dailyLimit: 20 };
+        shuffle(state.queue);
+        saveData();
+        if(!forceReload) location.reload();
+    }
+
+    function hardReset() {
+        if(confirm("确定要清空所有进度，重新开始背诵吗？")) {
+            resetData(true);
+            location.reload();
+        }
+    }
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+    }
+
+    function loadNext() {
+        const todayCount = state.history[todayStr].count;
+        const limit = parseInt(state.settings.dailyLimit);
+
+        if (todayCount >= limit) {
+            document.getElementById('study-view').style.display = 'none';
+            document.getElementById('finished-view').style.display = 'block';
+            return;
+        } else {
+            document.getElementById('study-view').style.display = 'block';
+            document.getElementById('finished-view').style.display = 'none';
+        }
+
+        if (state.queue.length === 0) {
+            if (state.mastered.length === state.fullVocab.length) {
+                alert("🎉 恭喜！所有单词已全部背完！\n您可以点击设置->重置进度来复习。");
+            } else {
+                // 异常修复
+                const allIds = state.fullVocab.map((_, i) => i);
+                state.queue = allIds.filter(id => !state.mastered.includes(id));
+                shuffle(state.queue);
+                loadNext();
+            }
+            return;
+        }
+
+        const idx = state.queue[0];
+        currentWord = state.fullVocab[idx];
+        isRevealed = false;
+        renderCard();
+    }
+
+    function renderHeader() {
+        const start = new Date(state.startDate);
+        const now = new Date(todayStr);
+        const diff = Math.floor((now - start) / (1000 * 60 * 60 * 24)) + 1;
+        document.getElementById('streak-days').innerText = diff > 0 ? diff : 1;
+        document.getElementById('today-done').innerText = state.history[todayStr] ? state.history[todayStr].count : 0;
+        document.getElementById('daily-limit-display').innerText = state.settings.dailyLimit;
+        document.getElementById('total-mastered').innerText = state.mastered.length;
+        document.getElementById('total-words').innerText = state.fullVocab.length;
+    }
+
+    function renderCard() {
+        const card = document.getElementById('card-content');
+        if (currentMode === 'en-cn') {
+            card.innerHTML = `
+                <div class="word-display">
+                    <div class="main-text">${currentWord.e}</div>
+                    <div class="phonetic" onclick="speak('${currentWord.e}')">${currentWord.p || ''} 🔊</div>
+                </div>
+                <div class="definition-box">
+                    <span class="blur-text" id="def-text" onclick="reveal()">${currentWord.c}</span>
+                </div>
+                <div class="btn-grid" id="action-btns">
+                    <button class="btn btn-reveal" onclick="reveal()">👆 点击查看释义</button>
+                </div>
+            `;
+            speak(currentWord.e);
+        } else {
+            card.innerHTML = `
+                <div class="cn-text">${currentWord.c}</div>
+                <input type="text" class="input-box" id="spell-input" autocomplete="off" placeholder="输入英文...">
+                <div class="definition-box" id="def-box" style="visibility:hidden">
+                    <div style="font-weight:bold; font-size:20px; color:var(--secondary)">${currentWord.e}</div>
+                    <div style="font-size:13px; color:#666;">${currentWord.p || ''}</div>
+                </div>
+                <div class="btn-grid" id="action-btns">
+                    <button class="btn btn-reveal" onclick="checkSpelling()">检查拼写</button>
+                </div>
+            `;
+            setTimeout(() => document.getElementById('spell-input').focus(), 100);
+        }
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.mode-tab').forEach(el => el.classList.remove('active'));
+        event.target.classList.add('active');
+        renderCard();
+    }
+
+    function speak(text) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        window.speechSynthesis.speak(u);
+    }
+
+    function reveal() {
+        if (isRevealed) return;
+        isRevealed = true;
+        if (currentMode === 'en-cn') {
+            document.getElementById('def-text').classList.remove('blur-text');
+            document.getElementById('def-text').style.opacity = 1;
+        }
+        showJudgementBtns();
+    }
+
+    function checkSpelling() {
+        if (isRevealed) return;
+        const input = document.getElementById('spell-input');
+        const val = input.value.trim().toLowerCase();
+        const defBox = document.getElementById('def-box');
+        defBox.style.visibility = 'visible';
+        speak(currentWord.e);
+
+        if (val === currentWord.e.toLowerCase()) {
+            input.classList.add('success');
+            isRevealed = true;
+            showJudgementBtns();
+        } else {
+            input.classList.add('error');
+            input.value += " ❌";
+            isRevealed = true;
+            showJudgementBtns(true);
+        }
+    }
+
+    function showJudgementBtns(forceWrong = false) {
+        const container = document.getElementById('action-btns');
+        if (forceWrong) {
+            container.innerHTML = `<button class="btn btn-forget" onclick="handleResult(false)">没记住 / 拼错了</button>`;
+        } else {
+            container.innerHTML = `
+                <button class="btn btn-forget" onclick="handleResult(false)">没记住</button>
+                <button class="btn btn-know" onclick="handleResult(true)">记住了</button>
+            `;
+        }
+    }
+
+    function handleResult(isKnown) {
+        const currentId = state.queue.shift();
+        if (isKnown) {
+            state.mastered.push(currentId);
+            state.history[todayStr].count++;
+        } else {
+            // 记录错题
+            if (!state.errorCounts[currentId]) state.errorCounts[currentId] = 0;
+            state.errorCounts[currentId]++;
+            state.queue.push(currentId);
+        }
+        saveData();
+        loadNext();
+    }
+
+    // --- 单词本逻辑 ---
+    function showBook() {
+        document.getElementById('book-modal').style.display = 'flex';
+        switchBookTab('mistakes'); // 默认看错题
+    }
+    function closeBook() { document.getElementById('book-modal').style.display = 'none'; }
+
+    function switchBookTab(tab) {
+        document.querySelectorAll('.book-tab').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        renderBookList(tab);
+    }
+
+    function renderBookList(type) {
+        const listEl = document.getElementById('book-list');
+        listEl.innerHTML = '';
+        
+        let items = [];
+        
+        if (type === 'mistakes') {
+            // 获取所有有错误记录的ID，按错误次数倒序
+            const ids = Object.keys(state.errorCounts).map(Number);
+            // 过滤掉那些可能已经被删掉的词（防御性编程）
+            const validIds = ids.filter(id => state.fullVocab[id]);
+            // 排序：错误次数多的在前
+            validIds.sort((a, b) => state.errorCounts[b] - state.errorCounts[a]);
+            items = validIds.map(id => ({ ...state.fullVocab[id], errorCount: state.errorCounts[id] }));
+        } else {
+            // 已掌握，按掌握时间（数组顺序）倒序，最近掌握的在前
+            const ids = [...state.mastered].reverse();
+            items = ids.map(id => state.fullVocab[id]);
+        }
+
+        if (items.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:20px; color:#ccc;">暂无记录</div>`;
+            return;
+        }
+
+        items.forEach(word => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.onclick = () => speak(word.e);
+            
+            let badgeHtml = '';
+            if (type === 'mistakes') {
+                badgeHtml = `<span class="error-badge">错误 ${word.errorCount} 次</span>`;
+            }
+
+            div.innerHTML = `
+                <div class="li-left">
+                    <div class="li-word">${word.e} 🔊</div>
+                    <div class="li-cn">${word.c}</div>
+                </div>
+                <div class="li-right">
+                    ${badgeHtml}
+                </div>
+            `;
+            listEl.appendChild(div);
+        });
+    }
+
+    // --- 导入逻辑 ---
+    function showImport() { document.getElementById('import-modal').style.display = 'flex'; }
+    function closeImport() { document.getElementById('import-modal').style.display = 'none'; document.getElementById('import-text').value = ''; }
+    function processImport() {
+        const text = document.getElementById('import-text').value;
+        if (!text.trim()) return;
+        const lines = text.split('\n');
+        let count = 0;
+        const existing = new Set(state.fullVocab.map(w => w.e.toLowerCase()));
+        
+        lines.forEach(line => {
+            line = line.trim();
+            if (!line) return;
+            const firstSpace = line.indexOf(' ');
+            if (firstSpace === -1) return;
+            const word = line.substring(0, firstSpace).trim();
+            const remain = line.substring(firstSpace).trim();
+            let phone = "", def = "";
+            const pm = remain.match(/(\/.*?\/|\[.*?\])/);
+            if (pm) { phone = pm[0]; def = remain.replace(phone, '').trim(); } 
+            else { def = remain; }
+            
+            if (word && def && !existing.has(word.toLowerCase())) {
+                state.fullVocab.push({ e: word, p: phone, c: def });
+                existing.add(word.toLowerCase());
+                count++;
+            }
+        });
+        
+        if (count > 0) {
+            alert(`成功导入 ${count} 个新词！`);
+            // 重新加入队列
+            resetQueueLogic();
+            saveData();
+            closeImport();
+            loadNext();
+        } else {
+            alert("未识别到新单词，或单词已存在。");
+        }
+    }
+    
+    function resetQueueLogic() {
+        // 保持已掌握的不变，将未掌握的重新洗牌加入队列
+        const allIds = state.fullVocab.map((_, i) => i);
+        state.queue = allIds.filter(id => !state.mastered.includes(id));
+        shuffle(state.queue);
+    }
+
+    // --- 设置与日历 ---
+    function showSettings() { document.getElementById('settings-modal').style.display = 'flex'; }
+    function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+    function updateSettings() {
+        state.settings.dailyLimit = parseInt(document.getElementById('daily-limit-select').value);
+        saveData();
+        if (state.history[todayStr].count < state.settings.dailyLimit) location.reload();
+    }
+
+    function showCalendar() {
+        const container = document.getElementById('calendar-container');
+        container.innerHTML = '<div class="calendar-grid"></div>';
+        const grid = container.querySelector('.calendar-grid');
+        const now = new Date();
+        const year = now.getFullYear(), month = now.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dayStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const el = document.createElement('div');
+            el.className = 'cal-day';
+            el.innerText = d;
+            if (dayStr === todayStr) el.classList.add('today');
+            if (state.history[dayStr] && state.history[dayStr].count > 0) el.classList.add('active');
+            grid.appendChild(el);
+        }
+        document.getElementById('calendar-modal').style.display = 'flex';
+    }
+    function closeCalendar() { document.getElementById('calendar-modal').style.display = 'none'; }
+
+    // 回车监听
+    document.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            if (document.querySelector('.modal[style*="display: flex"]')) return;
+            if (currentMode === 'cn-en' && !isRevealed) checkSpelling();
+            else if (currentMode === 'en-cn' && !isRevealed) reveal();
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>
